@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="ru" style="color-scheme: dark;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Цветные карты</title>
+    <style>
+        /* Жёсткий сброс и защита от автоинверсии тем в мобильных WebView */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            min-height: 100dvh;
+            overflow: hidden;
+            color-scheme: dark !important;
+            background-color: #042f2e !important;
+            background: radial-gradient(circle at 50% 40%, #134e4a 0%, #042f2e 70%, #021817 100%) !important;
+            color: #ffffff !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+
+        /* Текстура игрового сукна */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+            background-size: 20px 20px;
+            z-index: 0;
+        }
+
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Верхняя панель */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 8px 10px;
+            background-color: rgba(2, 24, 23, 0.92);
+            border-bottom: 1px solid rgba(45, 212, 191, 0.25);
+            flex-shrink: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .brand-logo {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: conic-gradient(from 45deg, #ef4444, #3b82f6, #eab308, #22c55e, #ef4444);
+            padding: 2px;
+            flex-shrink: 0;
+        }
+
+        .brand-logo-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            background-color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 12px;
+            color: #ffffff;
+        }
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .brand-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .wins-pill {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            color: #6ee7b7;
+            background-color: rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            padding: 1px 7px;
+            border-radius: 999px;
+            margin-top: 2px;
+            width: fit-content;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .hdr-btn {
+            min-height: 36px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background-color: #1e293b;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .hdr-btn:active {
+            transform: scale(0.95);
+        }
+
+        .hdr-btn-primary {
+            background-color: #f59e0b;
+            border-color: #fcd34d;
+            color: #090d16;
+            font-weight: 800;
+        }
+
+        /* Зона соперника */
+        .bot-zone {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 6px 8px 2px;
+            flex-shrink: 0;
+        }
+
+        .player-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background-color: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            font-size: 12px;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #64748b;
+        }
+
+        .status-dot.active-red {
+            background-color: #f43f5e;
+            box-shadow: 0 0 8px #f43f5e;
+        }
+
+        .status-dot.active-green {
+            background-color: #10b981;
+            box-shadow: 0 0 8px #10b981;
+        }
+
+        .count-badge {
+            padding: 1px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .count-badge-amber {
+            background-color: rgba(245, 158, 11, 0.22);
+            color: #fcd34d;
+            border: 1px solid rgba(251, 191, 36, 0.35);
+        }
+
+        .count-badge-green {
+            background-color: rgba(16, 185, 129, 0.22);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.35);
+        }
+
+        .bot-hand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 54px;
+            margin-top: 6px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .bot-card {
+            width: 38px;
+            height: 52px;
+            border-radius: 7px;
+            background-color: #ffffff;
+            padding: 2px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+            flex-shrink: 0;
+        }
+
+        .bot-card-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 5px;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .bot-card-oval {
+            width: 24px;
+            height: 16px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ef4444, #f59e0b, #10b981, #3b82f6);
+            transform: rotate(-20deg);
+        }
+
+        /* Центральный игровой стол */
+        .center-table {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 10px;
+            min-height: 0;
+            position: relative;
+        }
+
+        .turn-banner {
+            padding: 6px 18px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: 0.3px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+            margin-bottom: 6px;
+            transition: background-color 0.25s, color 0.25s;
+        }
+
+        .turn-player {
+            background-color: #34d399;
+            color: #022c22;
+            border: 2px solid #a7f3d0;
+        }
+
+        .turn-bot {
+            background-color: #f43f5e;
+            color: #ffffff;
+            border: 2px solid #fda4af;
+        }
+
+        .hint-box {
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.35;
+            color: #e2e8f0;
+            background-color: rgba(2, 20, 19, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 6px 12px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+
+        /* Две главные стопки в центре */
+        .piles-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 18px;
+            width: 100%;
+            max-width: 460px;
+        }
+
+        .pile-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Анимированный указатель над колодой */
+        .deck-pointer {
+            position: absolute;
+            top: -28px;
+            white-space: nowrap;
+            background-color: #facc15;
+            color: #090d16;
+            font-size: 11px;
+            font-weight: 900;
+            padding: 3px 10px;
+            border-radius: 999px;
+            box-shadow: 0 4px 12px rgba(250, 204, 21, 0.5);
+            border: 1px solid #fef08a;
+            z-index: 15;
+            animation: bouncePointer 1s infinite ease-in-out;
+        }
+
+        @keyframes bouncePointer {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* Карты на столе */
+        .card {
+            width: 78px;
+            height: 112px;
+            border-radius: 13px;
+            background-color: #ffffff;
+            padding: 4px;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+            position: relative;
+            flex-shrink: 0;
+            user-select: none;
+        }
+
+        .card-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 9px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-oval {
+            position: absolute;
+            width: 82%;
+            height: 75%;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 50%;
+            transform: rotate(-22deg);
+        }
+
+        .card-red .card-inner { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+        .card-red .card-val { color: #dc2626; }
+
+        .card-blue .card-inner { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .card-blue .card-val { color: #2563eb; }
+
+        .card-green .card-inner { background: linear-gradient(135deg, #22c55e, #15803d); }
+        .card-green .card-val { color: #16a34a; }
+
+        .card-yellow .card-inner { background: linear-gradient(135deg, #facc15, #ca8a04); }
+        .card-yellow .card-val { color: #b45309; }
+
+        .card-wild .card-inner {
+            background: conic-gradient(from 45deg, #ef4444 0deg 90deg, #3b82f6 90deg 180deg, #eab308 180deg 270deg, #22c55e 270deg 360deg);
+        }
+        .card-wild .card-val {
+            color: #0f172a;
+        }
+
+        .card-val {
+            position: relative;
+            z-index: 2;
+            font-size: 28px;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .card-val-sm {
+            font-size: 22px;
+        }
+
+        .card-corner {
+            position: absolute;
+            z-index: 2;
+            font-size: 12px;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+            line-height: 1;
+        }
+
+        .corner-tl { top: 5px; left: 6px; }
+        .corner-br { bottom: 5px; right: 6px; transform: rotate(180deg); }
+
+        /* Колода (рубашка) */
+        #deck-box {
+            position: relative;
+            cursor: pointer;
+            touch-action: manipulation;
+            border-radius: 13px;
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+        }
+
+        #deck-box:active {
+            transform: scale(0.95);
+        }
+
+        .deck-stack-layer {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: 78px;
+            height: 112px;
+            border-radius: 13px;
+            background-color: #cbd5e1;
+            z-index: 0;
+        }
+
+        .deck-card-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .deck-logo {
+            width: 60px;
+            height: 42px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ef4444, #f59e0b, #10b981, #3b82f6);
+            transform: rotate(-22deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #ffffff;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+        }
+
+        .deck-logo span {
+            font-size: 10px;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+            transform: rotate(16deg);
+        }
+
+        .deck-pulse-gold {
+            animation: goldPulse 1.4s infinite;
+        }
+
+        @keyframes goldPulse {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.85), 0 8px 18px rgba(0, 0, 0, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(250, 204, 21, 0), 0 10px 22px rgba(0, 0, 0, 0.6);
+            }
+        }
+
+        .pile-meta {
+            margin-top: 8px;
+            background-color: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+
+        .pile-meta strong {
+            color: #ffffff;
+        }
+
+        /* Крупные кнопки добора прямо под колодой */
+        .draw-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 8px;
+            width: 154px;
+        }
+
+        .action-btn {
+            min-height: 44px;
+            width: 100%;
+            padding: 7px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 800;
+            line-height: 1.2;
+            cursor: pointer;
+            touch-action: manipulation;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transition: transform 0.12s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .action-btn:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-draw-one {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            border: 1px solid #bae6fd;
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
+        }
+
+        .btn-draw-auto {
+            background: linear-gradient(180deg, #fbbf24 0%, #ea580c 100%);
+            border: 1px solid #fef08a;
+            color: #090d16;
+            box-shadow: 0 4px 14px rgba(234, 88, 12, 0.45);
+        }
+
+        .btn-draw-auto.urgent-pulse {
+            animation: urgentBtnPulse 1.2s infinite;
+        }
+
+        @keyframes urgentBtnPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.8); }
+            50% { transform: scale(1.04); box-shadow: 0 0 0 8px rgba(251, 191, 36, 0); }
+        }
+
+        .btn-play-drawn {
+            background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+            border: 2px solid #a7f3d0;
+            color: #022c22;
+            box-shadow: 0 4px 16px rgba(16, 185, 129, 0.55);
+            animation: urgentBtnPulse 1.1s infinite;
+        }
+
+        .btn-subtext {
+            font-size: 10px;
+            font-weight: 700;
+            opacity: 0.9;
+            margin-top: 1px;
+        }
+
+        /* Всплывающее окно демонстрации вытянутой карты по центру */
+        .drawn-overlay-card {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: rgba(2, 20, 19, 0.94);
+            border: 2px solid #facc15;
+            border-radius: 18px;
+            padding: 10px 14px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8);
+            pointer-events: auto;
+            animation: popCard 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes popCard {
+            0% { transform: translate(-50%, -50%) scale(0.72); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .drawn-overlay-badge {
+            margin-top: 6px;
+            font-size: 11px;
+            font-weight: 900;
+            padding: 3px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        /* Стопка сброса */
+        #discard-box {
+            width: 78px;
+            height: 112px;
+            position: relative;
+        }
+
+        .discard-anim {
+            animation: dropIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes dropIn {
+            0% { transform: scale(1.25) translateY(-16px); opacity: 0.5; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        /* Зона руки игрока */
+        .player-zone {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 4px 6px 10px;
+            background: linear-gradient(to top, rgba(2, 18, 17, 0.96) 0%, rgba(2, 24, 23, 0.7) 85%, transparent 100%);
+            flex-shrink: 0;
+        }
+
+        .player-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 680px;
+            padding: 0 6px 4px;
+        }
+
+        .hand-scroll-container {
+            width: 100%;
+            max-width: 760px;
+            overflow-x: auto;
+            overflow-y: visible;
+            padding: 14px 10px 6px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .hand-scroll-container.many-cards {
+            justify-content: flex-start;
+        }
+
+        .hand-scroll-container::-webkit-scrollbar {
+            height: 4px;
+        }
+        .hand-scroll-container::-webkit-scrollbar-thumb {
+            background-color: rgba(45, 212, 191, 0.35);
+            border-radius: 999px;
+        }
+
+        .player-hand {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hand-card {
+            min-width: 64px;
+            width: 68px;
+            height: 98px;
+            border-radius: 12px;
+            background-color: #ffffff;
+            padding: 3.5px;
+            position: relative;
+            flex-shrink: 0;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, filter 0.2s ease;
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45);
+        }
+
+        .hand-card .card-val {
+            font-size: 24px;
+        }
+        .hand-card .card-val-sm {
+            font-size: 19px;
+        }
+
+        .hand-card.playable {
+            transform: translateY(-10px);
+            box-shadow: 0 0 0 3px #facc15, 0 0 18px rgba(74, 222, 128, 0.75), 0 10px 20px rgba(0, 0, 0, 0.55);
+        }
+
+        .hand-card.playable:active {
+            transform: translateY(-14px) scale(1.04);
+        }
+
+        .hand-card.unplayable {
+            filter: brightness(0.68) saturate(0.85);
+        }
+
+        @keyframes shakeCard {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px) rotate(-3deg); }
+            75% { transform: translateX(6px) rotate(3deg); }
+        }
+
+        .shake-anim {
+            animation: shakeCard 0.3s ease;
+        }
+
+        .card-check-badge {
+            position: absolute;
+            top: -9px;
+            right: -4px;
+            background-color: #10b981;
+            color: #022c22;
+            font-size: 10px;
+            font-weight: 900;
+            padding: 1px 5px;
+            border-radius: 999px;
+            border: 1.5px solid #ffffff;
+            z-index: 5;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+        }
+
+        .card-new-tag {
+            position: absolute;
+            bottom: -7px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #facc15;
+            color: #090d16;
+            font-size: 9px;
+            font-weight: 900;
+            padding: 1px 6px;
+            border-radius: 999px;
+            z-index: 5;
+            white-space: nowrap;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Модальные окна */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(2, 18, 17, 0.86);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal-card {
+            background-color: #0f172a;
+            border: 2px solid rgba(45, 212, 191, 0.4);
+            border-radius: 22px;
+            padding: 20px;
+            width: 100%;
+            max-width: 380px;
+            color: #ffffff;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75);
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .color-choice-btn {
+            min-height: 62px;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 900;
+            cursor: pointer;
+            touch-action: manipulation;
+            border: 2px solid rgba(255, 255, 255, 0.45);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+        }
+
+        .color-choice-btn:active {
+            transform: scale(0.95);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (min-width: 640px) {
+            .card, .deck-stack-layer, #discard-box {
+                width: 92px;
+                height: 132px;
+            }
+            .hand-card {
+                width: 82px;
+                height: 118px;
+            }
+            .draw-controls {
+                width: 176px;
+            }
+            .piles-row {
+                gap: 36px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Верхняя панель -->
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-logo">
+                    <div class="brand-logo-inner">ЦК</div>
+                </div>
+                <div class="brand-text">
+                    <div class="brand-title">Цветные карты</div>
+                    <div class="wins-pill">Побед: <span id="wins-count">0</span></div>
+                </div>
+            </div>
+            <div class="top-actions">
+                <button type="button" class="hdr-btn" id="btn-sound" aria-label="Звук">
+                    <span id="sound-icon">🔊</span>
+                </button>
+                <button type="button" class="hdr-btn" id="btn-rules">📖 Правила</button>
+                <button type="button" class="hdr-btn hdr-btn-primary" id="btn-new-game">🔄 Заново</button>
+            </div>
+        </header>
+
+        <!-- Зона соперника -->
+        <section class="bot-zone">
+            <div class="player-pill">
+                <span class="status-dot" id="bot-dot"></span>
+                <span>Соперник (Бот)</span>
+                <span class="count-badge count-badge-amber" id="bot-count">7 карт</span>
+            </div>
+            <div class="bot-hand" id="bot-hand"></div>
+        </section>
+
+        <!-- Центральный стол -->
+        <main class="center-table">
+            <div class="turn-banner turn-player" id="turn-banner">Ваш ход</div>
+            <div class="hint-box" id="hint-box">Выберите подходящую карту по цвету или номиналу</div>
+
+            <!-- Всплывающая карточка при доборе по центру -->
+            <div class="drawn-overlay-card hidden" id="drawn-overlay">
+                <div id="drawn-overlay-slot"></div>
+                <div class="drawn-overlay-badge" id="drawn-overlay-label">Вытянуто: 1</div>
+            </div>
+
+            <div class="piles-row">
+                <!-- Левая колонка: Колода + Кнопки добора -->
+                <div class="pile-column">
+                    <div class="deck-pointer hidden" id="deck-pointer">👇 Нажмите, чтобы взять</div>
+
+                    <div id="deck-box" role="button" tabindex="0" aria-label="Взять карту из колоды">
+                        <div class="deck-stack-layer"></div>
+                        <div class="card" id="deck-top-visual">
+                            <div class="deck-card-inner">
+                                <div class="deck-logo"><span>КОЛОДА</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pile-meta">В колоде: <strong id="deck-count">94</strong></div>
+
+                    <div class="draw-controls">
+                        <button type="button" class="action-btn btn-draw-one" id="btn-draw-one">
+                            <span>+ Взять карту</span>
+                            <span class="btn-subtext">по 1 из колоды</span>
+                        </button>
+
+                        <button type="button" class="action-btn btn-draw-auto" id="btn-draw-auto">
+                            <span>⚡ Тянуть до подходящей</span>
+                            <span class="btn-subtext" id="auto-draw-sub">авто-подбор</span>
+                        </button>
+
+                        <button type="button" class="action-btn btn-play-drawn hidden" id="btn-play-drawn">
+                            <span>✅ Сыграть вытянутую!</span>
+                            <span class="btn-subtext" id="play-drawn-sub">подходит для хода</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Правая колонка: Стопка сброса -->
+                <div class="pile-column">
+                    <div id="discard-box"></div>
+                    <div class="pile-meta">Цвет: <strong id="active-color-text" style="color: #f87171;">Красный</strong></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Зона игрока -->
+        <footer class="player-zone">
+            <div class="player-header">
+                <div class="player-pill">
+                    <span class="status-dot active-green" id="player-dot"></span>
+                    <span>Ваша рука</span>
+                    <span class="count-badge count-badge-green" id="player-count">7 карт</span>
+                </div>
+                <span style="font-size: 11px; color: #99f6e4; font-weight: 600;" id="playable-summary">Есть ход</span>
+            </div>
+
+            <div class="hand-scroll-container" id="hand-scroll">
+                <div class="player-hand" id="player-hand"></div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Модальное окно: Выбор цвета -->
+    <div class="modal-overlay" id="modal-color">
+        <div class="modal-card" style="text-align: center;">
+            <h2 style="font-size: 19px; font-weight: 900; margin-bottom: 4px;">Выберите цвет</h2>
+            <p style="font-size: 13px; color: #cbd5e1;">Какой цвет будет активным дальше?</p>
+            <div class="color-grid">
+                <button type="button" class="color-choice-btn" data-color="red" style="background: linear-gradient(135deg, #ef4444, #b91c1c); color: #ffffff;">🔴 Красный</button>
+                <button type="button" class="color-choice-btn" data-color="blue" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #ffffff;">🔵 Синий</button>
+                <button type="button" class="color-choice-btn" data-color="green" style="background: linear-gradient(135deg, #22c55e, #15803d); color: #ffffff;">🟢 Зелёный</button>
+                <button type="button" class="color-choice-btn" data-color="yellow" style="background: linear-gradient(135deg, #facc15, #ca8a04); color: #090d16;">🟡 Жёлтый</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Правила -->
+    <div class="modal-overlay" id="modal-rules">
+        <div class="modal-card" style="max-width: 440px; max-height: 85dvh; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 8px;">
+                <h2 style="font-size: 17px; font-weight: 900;">📖 Правила «Цветные карты»</h2>
+                <button type="button" class="hdr-btn" id="btn-close-rules">✕</button>
+            </div>
+            <div style="font-size: 13px; line-height: 1.45; color: #e2e8f0; display: flex; flex-direction: column; gap: 10px;">
+                <p><strong>1. Цель:</strong> Первым сбросить все карты из своей руки.</p>
+                <p><strong>2. Ход:</strong> Кладите карту, совпадающую с верхней картой сброса <strong>по цвету</strong> или <strong>по номиналу/символу</strong>. Подходящие карты приподняты и отмечены галочкой <strong>✅</strong>.</p>
+                <p><strong>3. Спецкарты:</strong><br>
+                • <strong>🚫 Пропуск</strong> и <strong>⇄ Разворот</strong> — соперник пропускает ход, вы ходите снова.<br>
+                • <strong>+2</strong> — соперник берёт 2 карты и пропускает ход.<br>
+                • <strong>🌈 Выбор цвета</strong> — можно положить на любую карту и заказать новый цвет.<br>
+                • <strong>+4</strong> — заказать новый цвет, а соперник берёт 4 карты и пропускает ход.</p>
+                <p><strong>4. Добор из колоды:</strong> Если подходящих карт нет, нажмите на колоду, кнопку <strong>«+ Взять карту»</strong> или <strong>«⚡ Тянуть до подходящей»</strong> — карты будут тянуться до первой подходящей.</p>
+            </div>
+            <button type="button" class="action-btn btn-play-drawn" id="btn-ok-rules" style="margin-top: 16px; animation: none;">Понятно, играть!</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Финал партии -->
+    <div class="modal-overlay" id="modal-gameover">
+        <div class="modal-card" style="text-align: center;">
+            <div id="gameover-emoji" style="font-size: 52px; margin-bottom: 6px;">🏆</div>
+            <h2 id="gameover-title" style="font-size: 24px; font-weight: 900; margin-bottom: 6px;">Победа!</h2>
+            <p id="gameover-desc" style="font-size: 13px; color: #cbd5e1; margin-bottom: 16px;">Вы первым избавились от всех карт!</p>
+            <button type="button" class="action-btn btn-draw-auto" id="btn-play-again" style="font-size: 15px;">🔄 Сыграть ещё раз</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                const COLORS = ['red', 'blue', 'green', 'yellow'];
+                const COLOR_NAMES = {
+                    red: 'Красный',
+                    blue: 'Синий',
+                    green: 'Зелёный',
+                    yellow: 'Жёлтый'
+                };
+                const COLOR_HEX = {
+                    red: '#f87171',
+                    blue: '#60a5fa',
+                    green: '#34d399',
+                    yellow: '#facc15'
+                };
+
+                // Простой звуковой движок на Web Audio API
+                const Sound = {
+                    ctx: null,
+                    enabled: true,
+                    beep(freq, dur = 0.1, type = 'triangle', vol = 0.12, delay = 0) {
+                        if (!this.enabled) return;
+                        try {
+                            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                            if (!AudioCtx) return;
+                            if (!this.ctx) this.ctx = new AudioCtx();
+                            if (this.ctx.state === 'suspended') this.ctx.resume();
+
+                            const osc = this.ctx.createOscillator();
+                            const gain = this.ctx.createGain();
+                            osc.type = type;
+                            osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+                            gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+                            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + dur);
+                            osc.connect(gain);
+                            gain.connect(this.ctx.destination);
+                            osc.start(this.ctx.currentTime + delay);
+                            osc.stop(this.ctx.currentTime + delay + dur);
+                        } catch (_) {}
+                    },
+                    playPlace() {
+                        this.beep(520, 0.1, 'triangle', 0.14, 0);
+                        this.beep(680, 0.08, 'sine', 0.08, 0.04);
+                    },
+                    playDraw() {
+                        this.beep(330, 0.08, 'sine', 0.12, 0);
+                        this.beep(420, 0.07, 'triangle', 0.08, 0.04);
+                    },
+                    playMatch() {
+                        this.beep(587, 0.12, 'triangle', 0.15, 0);
+                        this.beep(880, 0.2, 'sine', 0.15, 0.08);
+                    },
+                    playError() {
+                        this.beep(190, 0.14, 'sawtooth', 0.08, 0);
+                    },
+                    playWin() {
+                        [523, 659, 784, 1046].forEach((f, i) => this.beep(f, 0.24, 'triangle', 0.14, i * 0.1));
+                    },
+                    playLose() {
+                        [392, 349, 311, 261].forEach((f, i) => this.beep(f, 0.22, 'sawtooth', 0.08, i * 0.12));
+                    }
+                };
+
+                // Состояние игры
+                const state = {
+                    deck: [],
+                    discard: [],
+                    playerHand: [],
+                    botHand: [],
+                    activeColor: 'red',
+                    turn: 'player',
+                    gameOver: false,
+                    autoDrawing: false,
+                    botBusy: false,
+                    pendingWildCard: null,
+                    drawnCountThisTurn: 0,
+                    matchedCardId: null,
+                    wins: Number(localStorage.getItem('cc_wins_v2') || 0),
+                    overlayTimer: null
+                };
+
+                // Кэш DOM-элементов
+                const el = {
+                    winsCount: document.getElementById('wins-count'),
+                    btnSound: document.getElementById('btn-sound'),
+                    soundIcon: document.getElementById('sound-icon'),
+                    btnRules: document.getElementById('btn-rules'),
+                    btnNewGame: document.getElementById('btn-new-game'),
+                    botDot: document.getElementById('bot-dot'),
+                    botCount: document.getElementById('bot-count'),
+                    botHand: document.getElementById('bot-hand'),
+                    turnBanner: document.getElementById('turn-banner'),
+                    hintBox: document.getElementById('hint-box'),
+                    drawnOverlay: document.getElementById('drawn-overlay'),
+                    drawnOverlaySlot: document.getElementById('drawn-overlay-slot'),
+                    drawnOverlayLabel: document.getElementById('drawn-overlay-label'),
+                    deckPointer: document.getElementById('deck-pointer'),
+                    deckBox: document.getElementById('deck-box'),
+                    deckTopVisual: document.getElementById('deck-top-visual'),
+                    deckCount: document.getElementById('deck-count'),
+                    btnDrawOne: document.getElementById('btn-draw-one'),
+                    btnDrawAuto: document.getElementById('btn-draw-auto'),
+                    autoDrawSub: document.getElementById('auto-draw-sub'),
+                    btnPlayDrawn: document.getElementById('btn-play-drawn'),
+                    playDrawnSub: document.getElementById('play-drawn-sub'),
+                    discardBox: document.getElementById('discard-box'),
+                    activeColorText: document.getElementById('active-color-text'),
+                    playerDot: document.getElementById('player-dot'),
+                    playerCount: document.getElementById('player-count'),
+                    playableSummary: document.getElementById('playable-summary'),
+                    handScroll: document.getElementById('hand-scroll'),
+                    playerHand: document.getElementById('player-hand'),
+                    modalColor: document.getElementById('modal-color'),
+                    modalRules: document.getElementById('modal-rules'),
+                    btnCloseRules: document.getElementById('btn-close-rules'),
+                    btnOkRules: document.getElementById('btn-ok-rules'),
+                    modalGameover: document.getElementById('modal-gameover'),
+                    gameoverEmoji: document.getElementById('gameover-emoji'),
+                    gameoverTitle: document.getElementById('gameover-title'),
+                    gameoverDesc: document.getElementById('gameover-desc'),
+                    btnPlayAgain: document.getElementById('btn-play-again')
+                };
+
+                // Создание колоды (108 карт)
+                function buildDeck() {
+                    const cards = [];
+                    let uid = 1;
+                    COLORS.forEach(color => {
+                        cards.push({ id: uid++, color, kind: 'num', value: '0', label: '0' });
+                        for (let n = 1; n <= 9; n++) {
+                            cards.push({ id: uid++, color, kind: 'num', value: String(n), label: String(n) });
+                            cards.push({ id: uid++, color, kind: 'num', value: String(n), label: String(n) });
+                        }
+                        for (let k = 0; k < 2; k++) {
+                            cards.push({ id: uid++, color, kind: 'skip', value: 'skip', label: '🚫' });
+                            cards.push({ id: uid++, color, kind: 'rev', value: 'rev', label: '⇄' });
+                            cards.push({ id: uid++, color, kind: 'plus2', value: 'plus2', label: '+2' });
+                        }
+                    });
+                    for (let w = 0; w < 4; w++) {
+                        cards.push({ id: uid++, color: 'wild', kind: 'wild', value: 'wild', label: '🌈' });
+                        cards.push({ id: uid++, color: 'wild', kind: 'plus4', value: 'plus4', label: '+4' });
+                    }
+                    return shuffle(cards);
+                }
+
+                function shuffle(list) {
+                    const arr = list.slice();
+                    for (let i = arr.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        const tmp = arr[i];
+                        arr[i] = arr[j];
+                        arr[j] = tmp;
+                    }
+                    return arr;
+                }
+
+                function topDiscard() {
+                    return state.discard[state.discard.length - 1];
+                }
+
+                function canPlayCard(card) {
+                    const top = topDiscard();
+                    if (!top) return true;
+                    if (card.color === 'wild') return true;
+                    if (card.color === state.activeColor) return true;
+                    if (card.value === top.value) return true;
+                    return false;
+                }
+
+                function hasAnyPlayable(hand) {
+                    return hand.some(c => canPlayCard(c));
+                }
+
+                function formatCardCount(n) {
+                    const m10 = n % 10;
+                    const m100 = n % 100;
+                    if (m10 === 1 && m100 !== 11) return `${n} карта`;
+                    if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return `${n} карты`;
+                    return `${n} карт`;
+                }
+
+                function cardTitleRu(card) {
+                    if (card.color === 'wild') {
+                        return card.kind === 'plus4' ? 'Дикая +4' : 'Выбор цвета 🌈';
+                    }
+                    return `${COLOR_NAMES[card.color]} ${card.label}`;
+                }
+
+                function pullFromDeck() {
+                    if (state.deck.length === 0) {
+                        if (state.discard.length <= 1) return null;
+                        const top = state.discard.pop();
+                        state.deck = shuffle(state.discard);
+                        state.discard = [top];
+                        setHint('Колода закончилась — сброс перемешан в новую колоду!');
+                    }
+                    return state.deck.pop();
+                }
+
+                function sortHand(hand) {
+                    const cOrder = { red: 1, blue: 2, green: 3, yellow: 4, wild: 5 };
+                    hand.sort((a, b) => {
+                        if (cOrder[a.color] !== cOrder[b.color]) return cOrder[a.color] - cOrder[b.color];
+                        return a.label.localeCompare(b.label, 'ru', { numeric: true });
+                    });
+                }
+
+                function setHint(text) {
+                    el.hintBox.textContent = text;
+                }
+
+                function createCardElement(card, extraClass = '') {
+                    const div = document.createElement('div');
+                    div.className = `${extraClass || 'card'} card-${card.color}`;
+                    const isSym = card.kind !== 'num';
+                    div.innerHTML = `
+                        <div class="card-inner">
+                            <span class="card-corner corner-tl">${card.label}</span>
+                            <div class="card-oval"></div>
+                            <span class="card-val ${isSym ? 'card-val-sm' : ''}">${card.label}</span>
+                            <span class="card-corner corner-br">${card.label}</span>
+                        </div>
+                    `;
+                    return div;
+                }
+
+                // Показ центральной карточки при доборе
+                function showDrawnOverlay(card, isMatch) {
+                    if (state.overlayTimer) clearTimeout(state.overlayTimer);
+                    el.drawnOverlaySlot.innerHTML = '';
+                    const cardEl = createCardElement(card, 'card');
+                    el.drawnOverlaySlot.appendChild(cardEl);
+
+                    if (isMatch) {
+                        el.drawnOverlayLabel.textContent = `✅ Подходит! (Вытянуто: ${state.drawnCountThisTurn})`;
+                        el.drawnOverlayLabel.style.backgroundColor = '#34d399';
+                        el.drawnOverlayLabel.style.color = '#022c22';
+                        cardEl.style.cursor = 'pointer';
+                        cardEl.onclick = () => playPlayerCard(card.id);
+                    } else {
+                        el.drawnOverlayLabel.textContent = `Не подходит • Вытянуто: ${state.drawnCountThisTurn}`;
+                        el.drawnOverlayLabel.style.backgroundColor = '#334155';
+                        el.drawnOverlayLabel.style.color = '#f8fafc';
+                    }
+
+                    el.drawnOverlay.classList.remove('hidden');
+                    state.overlayTimer = setTimeout(() => {
+                        el.drawnOverlay.classList.add('hidden');
+                    }, isMatch ? 2400 : 1200);
+                }
+
+                function hideDrawnOverlay() {
+                    if (state.overlayTimer) clearTimeout(state.overlayTimer);
+                    el.drawnOverlay.classList.add('hidden');
+                }
+
+                // Старт новой игры
+                function initGame() {
+                    el.modalGameover.classList.remove('open');
+                    el.modalColor.classList.remove('open');
+                    hideDrawnOverlay();
+
+                    state.deck = buildDeck();
+                    state.discard = [];
+                    state.playerHand = [];
+                    state.botHand = [];
+                    state.turn = 'player';
+                    state.gameOver = false;
+                    state.autoDrawing = false;
+                    state.botBusy = false;
+                    state.pendingWildCard = null;
+                    state.drawnCountThisTurn = 0;
+                    state.matchedCardId = null;
+
+                    for (let i = 0; i < 7; i++) {
+                        state.playerHand.push(state.deck.pop());
+                        state.botHand.push(state.deck.pop());
+                    }
+
+                    let startIdx = state.deck.findIndex(c => c.kind === 'num');
+                    if (startIdx === -1) startIdx = state.deck.length - 1;
+                    const first = state.deck.splice(startIdx, 1)[0];
+                    state.discard.push(first);
+                    state.activeColor = first.color;
+
+                    sortHand(state.playerHand);
+                    el.winsCount.textContent = String(state.wins);
+                    renderAll(true);
+                }
+
+                // Отрисовка всего интерфейса
+                function renderAll(animateTopDiscard = false) {
+                    // Счётчики
+                    el.deckCount.textContent = String(state.deck.length);
+                    el.botCount.textContent = formatCardCount(state.botHand.length);
+                    el.playerCount.textContent = formatCardCount(state.playerHand.length);
+                    el.activeColorText.textContent = COLOR_NAMES[state.activeColor];
+                    el.activeColorText.style.color = COLOR_HEX[state.activeColor];
+
+                    // Рука бота
+                    el.botHand.innerHTML = '';
+                    const botTotal = state.botHand.length;
+                    const botOverlap = botTotal > 10 ? -22 : botTotal > 6 ? -14 : -6;
+                    state.botHand.forEach((_, idx) => {
+                        const bCard = document.createElement('div');
+                        bCard.className = 'bot-card';
+                        if (idx > 0) bCard.style.marginLeft = `${botOverlap}px`;
+                        bCard.innerHTML = `<div class="bot-card-inner"><div class="bot-card-oval"></div></div>`;
+                        el.botHand.appendChild(bCard);
+                    });
+
+                    // Стопка сброса
+                    el.discardBox.innerHTML = '';
+                    const top = topDiscard();
+                    if (top) {
+                        const dCard = createCardElement(top, 'card');
+                        if (animateTopDiscard) dCard.classList.add('discard-anim');
+                        el.discardBox.appendChild(dCard);
+                    }
+
+                    // Рука игрока
+                    el.playerHand.innerHTML = '';
+                    const isPlayerTurn = state.turn === 'player' && !state.gameOver && !state.botBusy && !state.pendingWildCard;
+                    const playableCount = state.playerHand.filter(c => canPlayCard(c)).length;
+
+                    if (state.playerHand.length > 5) {
+                        el.handScroll.classList.add('many-cards');
+                    } else {
+                        el.handScroll.classList.remove('many-cards');
+                    }
+
+                    state.playerHand.forEach(card => {
+                        const hCard = createCardElement(card, 'hand-card');
+                        const playable = canPlayCard(card);
+
+                        if (isPlayerTurn) {
+                            if (playable) {
+                                hCard.classList.add('playable');
+                                const check = document.createElement('span');
+                                check.className = 'card-check-badge';
+                                check.textContent = '✅';
+                                hCard.appendChild(check);
+                            } else {
+                                hCard.classList.add('unplayable');
+                            }
+                        } else {
+                            hCard.classList.add('unplayable');
+                        }
+
+                        if (card.isNewInTurn) {
+                            const tag = document.createElement('span');
+                            tag.className = 'card-new-tag';
+                            tag.textContent = card.id === state.matchedCardId ? 'ХОД!' : 'НОВАЯ';
+                            hCard.appendChild(tag);
+                        }
+
+                        hCard.addEventListener('click', () => {
+                            if (!isPlayerTurn) return;
+                            if (!playable) {
+                                Sound.playError();
+                                hCard.classList.remove('shake-anim');
+                                void hCard.offsetWidth;
+                                hCard.classList.add('shake-anim');
+                                const topCard = topDiscard();
+                                setHint(`Нужен цвет ${COLOR_NAMES[state.activeColor]} или номинал ${topCard.label}. Возьмите карту из колоды!`);
+                                return;
+                            }
+                            playPlayerCard(card.id);
+                        });
+
+                        el.playerHand.appendChild(hCard);
+                    });
+
+                    // Индикаторы хода и состояние кнопок добора
+                    if (state.turn === 'player' && !state.gameOver) {
+                        el.turnBanner.textContent = 'Ваш ход';
+                        el.turnBanner.className = 'turn-banner turn-player';
+                        el.playerDot.className = 'status-dot active-green';
+                        el.botDot.className = 'status-dot';
+
+                        el.btnDrawOne.disabled = state.autoDrawing || state.botBusy;
+                        el.btnDrawAuto.disabled = state.autoDrawing || state.botBusy;
+
+                        if (playableCount === 0) {
+                            el.playableSummary.textContent = 'Нет подходящих карт';
+                            el.playableSummary.style.color = '#fbbf24';
+                            el.deckPointer.classList.remove('hidden');
+                            el.deckTopVisual.classList.add('deck-pulse-gold');
+                            el.btnDrawAuto.classList.remove('hidden');
+                            el.btnDrawAuto.classList.add('urgent-pulse');
+                            el.btnPlayDrawn.classList.add('hidden');
+                            el.autoDrawSub.textContent = state.drawnCountThisTurn > 0
+                                ? `вытянуто: ${state.drawnCountThisTurn}`
+                                : 'нажмите для подбора';
+
+                            if (!state.autoDrawing && state.drawnCountThisTurn === 0) {
+                                const topCard = topDiscard();
+                                setHint(`Нет карт (${COLOR_NAMES[state.activeColor]} / ${topCard.label}). Нажмите «+ Взять карту» или «⚡ Тянуть до подходящей»!`);
+                            }
+                        } else {
+                            el.playableSummary.textContent = `Подходит: ${playableCount}`;
+                            el.playableSummary.style.color = '#6ee7b7';
+                            el.deckPointer.classList.add('hidden');
+                            el.deckTopVisual.classList.remove('deck-pulse-gold');
+                            el.btnDrawAuto.classList.remove('urgent-pulse');
+
+                            if (state.matchedCardId !== null) {
+                                const found = state.playerHand.find(c => c.id === state.matchedCardId);
+                                if (found) {
+                                    el.btnDrawAuto.classList.add('hidden');
+                                    el.btnPlayDrawn.classList.remove('hidden');
+                                    el.playDrawnSub.textContent = cardTitleRu(found);
+                                } else {
+                                    el.btnDrawAuto.classList.remove('hidden');
+                                    el.btnPlayDrawn.classList.add('hidden');
+                                }
+                            } else {
+                                el.btnDrawAuto.classList.remove('hidden');
+                                el.btnPlayDrawn.classList.add('hidden');
+                                setHint('Нажмите на подсвеченную карту (✅) в руке или возьмите карту из колоды.');
+                            }
+                        }
+                    } else if (state.turn === 'bot' && !state.gameOver) {
+                        el.turnBanner.textContent = 'Ход соперника...';
+                        el.turnBanner.className = 'turn-banner turn-bot';
+                        el.playerDot.className = 'status-dot';
+                        el.botDot.className = 'status-dot active-red';
+                        el.playableSummary.textContent = 'Ожидание хода';
+                        el.playableSummary.style.color = '#94a3b8';
+                        el.deckPointer.classList.add('hidden');
+                        el.deckTopVisual.classList.remove('deck-pulse-gold');
+                        el.btnDrawAuto.classList.remove('urgent-pulse');
+                        el.btnPlayDrawn.classList.add('hidden');
+                        el.btnDrawOne.disabled = true;
+                        el.btnDrawAuto.disabled = true;
+                    }
+                }
+
+                // Игрок кладёт карту
+                function playPlayerCard(cardId) {
+                    if (state.gameOver || state.turn !== 'player' || state.autoDrawing || state.botBusy || state.pendingWildCard) return;
+                    const idx = state.playerHand.findIndex(c => c.id === cardId);
+                    if (idx === -1) return;
+
+                    const card = state.playerHand[idx];
+                    if (!canPlayCard(card)) return;
+
+                    state.playerHand.forEach(c => { c.isNewInTurn = false; });
+                    state.drawnCountThisTurn = 0;
+                    state.matchedCardId = null;
+                    hideDrawnOverlay();
+
+                    state.playerHand.splice(idx, 1);
+                    state.discard.push(card);
+                    Sound.playPlace();
+                    renderAll(true);
+
+                    if (state.playerHand.length === 0) {
+                        endGame('player');
+                        return;
+                    }
+
+                    if (card.color === 'wild') {
+                        state.pendingWildCard = card;
+                        el.modalColor.classList.add('open');
+                        return;
+                    }
+
+                    state.activeColor = card.color;
+                    resolveCardEffect(card, 'player');
+                }
+
+                // Выбор цвета после дикой карты
+                function handleWildColorPick(color) {
+                    if (!state.pendingWildCard) return;
+                    const card = state.pendingWildCard;
+                    state.pendingWildCard = null;
+                    state.activeColor = color;
+                    el.modalColor.classList.remove('open');
+                    Sound.playMatch();
+                    resolveCardEffect(card, 'player');
+                }
+
+                // Применение спецэффектов карт
+                function resolveCardEffect(card, actor) {
+                    const isPlayer = actor === 'player';
+                    const targetHand = isPlayer ? state.botHand : state.playerHand;
+
+                    if (card.kind === 'plus2' || card.kind === 'plus4') {
+                        const addCount = card.kind === 'plus2' ? 2 : 4;
+                        for (let i = 0; i < addCount; i++) {
+                            const extra = pullFromDeck();
+                            if (extra) {
+                                if (!isPlayer) extra.isNewInTurn = true;
+                                targetHand.push(extra);
+                            }
+                        }
+                        if (!isPlayer) sortHand(state.playerHand);
+                        Sound.playDraw();
+
+                        if (isPlayer) {
+                            setHint(`Вы сыграли ${card.label}! Соперник берёт ${addCount} карты и пропускает ход — ходите снова!`);
+                            state.turn = 'player';
+                            renderAll(false);
+                        } else {
+                            setHint(`Соперник сыграл ${card.label}! Вы берёте ${addCount} карты и пропускаете ход.`);
+                            state.turn = 'bot';
+                            renderAll(false);
+                            runBotTurn();
+                        }
+                        return;
+                    }
+
+                    if (card.kind === 'skip' || card.kind === 'rev') {
+                        const label = card.kind === 'skip' ? 'Пропуск хода' : 'Разворот';
+                        if (isPlayer) {
+                            setHint(`Вы сыграли «${label}»! Соперник пропускает ход — ваш повторный ход!`);
+                            state.turn = 'player';
+                            renderAll(false);
+                        } else {
+                            setHint(`Соперник сыграл «${label}»! Вы пропускаете ход.`);
+                            state.turn = 'bot';
+                            renderAll(false);
+                            runBotTurn();
+                        }
+                        return;
+                    }
+
+                    // Обычный переход хода
+                    if (isPlayer) {
+                        state.turn = 'bot';
+                        renderAll(false);
+                        runBotTurn();
+                    } else {
+                        state.botBusy = false;
+                        state.turn = 'player';
+                        renderAll(false);
+                    }
+                }
+
+                // Взять ровно 1 карту из колоды
+                function drawOneForPlayer() {
+                    if (state.gameOver || state.turn !== 'player' || state.botBusy || state.pendingWildCard) return 'blocked';
+
+                    const drawn = pullFromDeck();
+                    if (!drawn) {
+                        setHint('В колоде больше нет карт! Ход переходит сопернику.');
+                        state.autoDrawing = false;
+                        state.drawnCountThisTurn = 0;
+                        hideDrawnOverlay();
+                        state.turn = 'bot';
+                        renderAll(false);
+                        runBotTurn();
+                        return 'empty';
+                    }
+
+                    state.drawnCountThisTurn++;
+                    drawn.isNewInTurn = true;
+                    const fits = canPlayCard(drawn);
+
+                    if (fits) {
+                        state.matchedCardId = drawn.id;
+                    }
+
+                    state.playerHand.push(drawn);
+                    sortHand(state.playerHand);
+                    showDrawnOverlay(drawn, fits);
+                    renderAll(false);
+
+                    // Прокрутка к новой карте на узких экранах
+                    setTimeout(() => {
+                        const newEl = el.playerHand.querySelector('.card-new-tag');
+                        if (newEl && newEl.parentElement) {
+                            newEl.parentElement.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                        }
+                    }, 60);
+
+                    if (fits) {
+                        Sound.playMatch();
+                        setHint(`Вытянута подходящая карта: ${cardTitleRu(drawn)}! Нажмите «Сыграть вытянутую!» или карту в руке.`);
+                        return 'match';
+                    } else {
+                        Sound.playDraw();
+                        setHint(`Вытянута карта ${cardTitleRu(drawn)} — не подходит. Тяните ещё!`);
+                        return 'nomatch';
+                    }
+                }
+
+                // Автоматический каскадный добор до первой подходящей карты
+                function autoDrawUntilMatch() {
+                    if (state.gameOver || state.turn !== 'player' || state.autoDrawing || state.botBusy || state.pendingWildCard) return;
+
+                    if (hasAnyPlayable(state.playerHand)) {
+                        setHint('У вас уже есть подходящая карта (✅) в руке!');
+                        return;
+                    }
+
+                    state.autoDrawing = true;
+                    renderAll(false);
+
+                    function step() {
+                        if (state.gameOver || state.turn !== 'player') {
+                            state.autoDrawing = false;
+                            renderAll(false);
+                            return;
+                        }
+
+                        const status = drawOneForPlayer();
+                        if (status === 'nomatch') {
+                            setTimeout(step, 320);
+                        } else {
+                            state.autoDrawing = false;
+                            renderAll(false);
+                        }
+                    }
+
+                    step();
+                }
+
+                // Ход бота
+                function runBotTurn() {
+                    state.botBusy = true;
+                    setHint('Соперник обдумывает ход...');
+
+                    setTimeout(() => {
+                        if (state.gameOver) return;
+                        botStep();
+                    }, 800);
+                }
+
+                function botStep() {
+                    if (state.gameOver) return;
+                    const playable = state.botHand.filter(c => canPlayCard(c));
+
+                    if (playable.length > 0) {
+                        const counts = { red: 0, blue: 0, green: 0, yellow: 0 };
+                        state.botHand.forEach(c => { if (counts[c.color] !== undefined) counts[c.color]++; });
+                        playable.sort((a, b) => (counts[b.color] || 0) - (counts[a.color] || 0));
+
+                        const chosen = playable[0];
+                        const idx = state.botHand.findIndex(c => c.id === chosen.id);
+                        state.botHand.splice(idx, 1);
+                        state.discard.push(chosen);
+
+                        if (chosen.color === 'wild') {
+                            let bestCol = 'red';
+                            let maxC = -1;
+                            COLORS.forEach(col => {
+                                if (counts[col] > maxC) { maxC = counts[col]; bestCol = col; }
+                            });
+                            state.activeColor = bestCol;
+                        } else {
+                            state.activeColor = chosen.color;
+                        }
+
+                        Sound.playPlace();
+                        renderAll(true);
+
+                        if (state.botHand.length === 0) {
+                            state.botBusy = false;
+                            endGame('bot');
+                            return;
+                        }
+
+                        resolveCardEffect(chosen, 'bot');
+                    } else {
+                        const drawn = pullFromDeck();
+                        if (!drawn) {
+                            state.botBusy = false;
+                            state.turn = 'player';
+                            setHint('У соперника нет хода, а колода пуста. Ваш ход!');
+                            renderAll(false);
+                            return;
+                        }
+                        state.botHand.push(drawn);
+                        Sound.playDraw();
+                        renderAll(false);
+                        setHint('Соперник тянет карту из колоды...');
+                        setTimeout(botStep, 620);
+                    }
+                }
+
+                // Завершение игры
+                function endGame(winner) {
+                    state.gameOver = true;
+                    renderAll(false);
+
+                    if (winner === 'player') {
+                        state.wins++;
+                        localStorage.setItem('cc_wins_v2', String(state.wins));
+                        el.winsCount.textContent = String(state.wins);
+                        Sound.playWin();
+                        el.gameoverEmoji.textContent = '🏆';
+                        el.gameoverTitle.textContent = 'Вы победили!';
+                        el.gameoverTitle.style.color = '#34d399';
+                        el.gameoverDesc.textContent = 'Блестящая победа! Вы первым сбросили все свои карты.';
+                    } else {
+                        Sound.playLose();
+                        el.gameoverEmoji.textContent = '🤖';
+                        el.gameoverTitle.textContent = 'Соперник победил';
+                        el.gameoverTitle.style.color = '#f87171';
+                        el.gameoverDesc.textContent = 'В этот раз бот оказался быстрее. Сыграем реванш?';
+                    }
+
+                    el.modalGameover.classList.add('open');
+                }
+
+                // Привязка событий (одиночные, без дублирования click/touch)
+                el.deckBox.addEventListener('click', () => {
+                    if (!state.autoDrawing) drawOneForPlayer();
+                });
+
+                el.btnDrawOne.addEventListener('click', () => {
+                    if (!state.autoDrawing) drawOneForPlayer();
+                });
+
+                el.btnDrawAuto.addEventListener('click', () => {
+                    autoDrawUntilMatch();
+                });
+
+                el.btnPlayDrawn.addEventListener('click', () => {
+                    if (state.matchedCardId !== null) {
+                        playPlayerCard(state.matchedCardId);
+                    }
+                });
+
+                el.btnNewGame.addEventListener('click', initGame);
+                el.btnPlayAgain.addEventListener('click', initGame);
+
+                el.btnSound.addEventListener('click', () => {
+                    Sound.enabled = !Sound.enabled;
+                    el.soundIcon.textContent = Sound.enabled ? '🔊' : '🔇';
+                });
+
+                el.btnRules.addEventListener('click', () => el.modalRules.classList.add('open'));
+                el.btnCloseRules.addEventListener('click', () => el.modalRules.classList.remove('open'));
+                el.btnOkRules.addEventListener('click', () => el.modalRules.classList.remove('open'));
+
+                document.querySelectorAll('.color-choice-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const col = btn.getAttribute('data-color');
+                        if (col) handleWildColorPick(col);
+                    });
+                });
+
+                // Запуск игры
+                initGame();
+            } catch (err) {
+                console.error('Ошибка инициализации игры:', err);
+            }
+        });
+    </script>
+</body>
+</html>

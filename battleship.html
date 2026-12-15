@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Морской бой</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --card: #121215;
+      --border: #24242b;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --cell-bg: #18181b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    .app {
+      min-height: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+      font-weight: 700;
+    }
+    h1 { font-size: 22px; text-align: center; }
+    h2 { font-size: 17px; }
+
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #1c1c21;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 12px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+      text-align: center;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:active:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .row > * { flex: 1; }
+
+    .input-code {
+      width: 100%;
+      background: #09090b;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-align: center;
+      text-transform: uppercase;
+      outline: none;
+      user-select: text;
+    }
+    .input-code:focus { border-color: var(--accent); }
+
+    .room-badge {
+      background: #09090b;
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .room-code-display {
+      font-family: ui-monospace, monospace;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      color: var(--accent);
+      margin: 4px 0;
+      user-select: text;
+    }
+
+    .status-box {
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #93c5fd;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+    }
+    .status-box.error {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+    .status-box.success {
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+
+    .board-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .board-label {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 2px;
+      width: 100%;
+      max-width: 310px;
+      aspect-ratio: 1 / 1;
+      background: var(--border);
+      padding: 2px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .grid.mini {
+      max-width: 215px;
+    }
+
+    .cell {
+      background: var(--cell-bg);
+      border-radius: 3px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .cell.ship {
+      background: var(--accent);
+    }
+
+    .cell.miss::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .cell.hit {
+      background: rgba(239, 68, 68, 0.25);
+    }
+    .cell.hit::before, .cell.hit::after {
+      content: "";
+      position: absolute;
+      width: 65%;
+      height: 2px;
+      background: var(--danger);
+      border-radius: 2px;
+    }
+    .cell.hit::before { transform: rotate(45deg); }
+    .cell.hit::after { transform: rotate(-45deg); }
+
+    .cell.sunk {
+      background: #7f1d1d;
+    }
+    .cell.sunk::before, .cell.sunk::after {
+      background: #fecaca;
+    }
+
+    .dock {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+    }
+    .ship-token {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: #18181b;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ship-token.selected {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.15);
+    }
+    .ship-token.empty {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+    .ship-blocks {
+      display: flex;
+      gap: 2px;
+    }
+    .ship-blocks span {
+      width: 10px;
+      height: 10px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #18181b;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 100;
+      transition: transform 0.22s ease;
+      pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .turn-banner {
+      padding: 10px;
+      border-radius: 12px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+      background: #18181b;
+      border: 1px solid var(--border);
+    }
+    .turn-banner.my-turn {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+    .turn-banner.enemy-turn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast">Потоплен!</div>
+
+  <div class="app">
+    <!-- 1. ЛОББИ -->
+    <section id="bs-lobby" class="screen active">
+      <div class="card">
+        <h1>⚓ Морской бой</h1>
+        <p class="muted" style="text-align:center">
+          Создайте комнату на одном телефоне и введите код на втором.
+        </p>
+
+        <button id="btn-create" class="btn btn-primary">Создать комнату</button>
+
+        <div id="created-room-box" class="room-badge" style="display:none;">
+          <div class="muted">Код вашей комнаты:</div>
+          <div id="room-code-text" class="room-code-display">------</div>
+          <button id="btn-copy-code" class="btn btn-sm" style="margin-top:4px;">Скопировать код</button>
+        </div>
+
+        <div style="border-top:1px solid var(--border); margin: 4px 0;"></div>
+
+        <div class="muted" style="text-align:center">Или подключитесь по коду:</div>
+        <input id="input-code" class="input-code" type="text" maxlength="6" placeholder="A1B2C3" autocomplete="off" />
+        <button id="btn-join" class="btn">Присоединиться</button>
+
+        <div id="lobby-status" class="status-box" style="display:none;"></div>
+        <div id="host-hint" class="muted" style="display:none; text-align:center;">
+          Никто не подключается. Проверьте код или интернет.
+        </div>
+      </div>
+
+      <button id="btn-lobby-back" class="btn" style="margin-top:auto;">← Назад в меню</button>
+    </section>
+
+    <!-- 2. РАССТАНОВКА ФЛОТА -->
+    <section id="bs-placement" class="screen">
+      <div class="card" style="padding:12px; flex:1;">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Расстановка флота</h2>
+          <button id="btn-rotate" class="btn btn-sm">Поворот: Гориз.</button>
+        </div>
+        <div class="muted">Нажмите на клетку, чтобы поставить корабль. Нажмите на свой корабль, чтобы убрать.</div>
+
+        <div class="dock" id="ship-dock"></div>
+
+        <div class="board-wrap">
+          <div id="placement-grid" class="grid"></div>
+        </div>
+
+        <div class="row">
+          <button id="btn-random" class="btn btn-sm">🎲 Случайно</button>
+          <button id="btn-clear" class="btn btn-sm">Очистить</button>
+        </div>
+
+        <div id="placement-status" class="status-box" style="display:none;"></div>
+
+        <div class="row" style="margin-top:auto;">
+          <button id="btn-placement-back" class="btn">← В лобби</button>
+          <button id="btn-ready" class="btn btn-primary" disabled>Готов к бою</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ИГРОВОЙ ЭКРАН -->
+    <section id="bs-game" class="screen">
+      <div id="turn-banner" class="turn-banner">Ваш ход</div>
+
+      <div class="board-wrap">
+        <div class="board-label">
+          <span>Поле соперника (огонь!)</span>
+          <span id="enemy-ships-left">Кораблей: 10</span>
+        </div>
+        <div id="enemy-grid" class="grid"></div>
+      </div>
+
+      <div class="board-wrap">
+        <div class="board-label">
+          <span>Ваше поле</span>
+          <span id="my-ships-left">Кораблей: 10</span>
+        </div>
+        <div id="my-grid" class="grid mini"></div>
+      </div>
+
+      <button id="btn-surrender" class="btn btn-danger btn-sm" style="margin-top:auto;">Сдаться</button>
+    </section>
+
+    <!-- 4. ФИНАЛ -->
+    <section id="bs-result" class="screen">
+      <div class="card" style="text-align:center; margin: auto 0; padding: 24px 16px;">
+        <div id="result-emoji" style="font-size:48px;">🏆</div>
+        <h1 id="result-title">Победа!</h1>
+        <p id="result-desc" class="muted">Весь флот противника уничтожен.</p>
+        <button id="btn-play-again" class="btn btn-primary">Играть снова</button>
+        <button id="btn-result-menu" class="btn">В меню игр</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { joinRoom } from 'https://esm.sh/trystero@0.21/mqtt';
+    // Если esm.sh недоступен в вашей сети (например, 403), замените строку выше на:
+    // import { joinRoom } from 'https://cdn.jsdelivr.net/npm/trystero@0.21.6/mqtt/+esm';
+
+    const APP_ID = 'raspisanie-battleship-v1';
+    const FLEET_CONFIG = [4, 3, 3, 2, 2, 2, 1, 1, 1, 1];
+
+    const rtcConfig = {
+      iceServers: [
+        { urls: 'stun:stun.cloudflare.com:3478' },
+        { urls: 'stun:stun.l.google.com:19302' },
+        {
+          urls: 'turn:openrelay.metered.ca:80',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        },
+        {
+          urls: 'turn:openrelay.metered.ca:443',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        },
+        {
+          urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        }
+      ]
+    };
+
+    let room = null;
+    let sendMsg = null;
+    let peerId = null;
+    let isHost = false;
+    let roomCode = '';
+    let connectTimeout = null;
+    let hostHintTimeout = null;
+
+    let myBoard = createEmptyBoard();
+    let myShips = [];
+    let selectedSize = 4;
+    let isHorizontal = true;
+    let iAmReady = false;
+    let enemyReady = false;
+
+    let enemyBoard = createEmptyBoard();
+    let myTurn = false;
+    let enemyShipsRemaining = 10;
+    let myShipsRemaining = 10;
+    let gameActive = false;
+
+    const screens = {
+      lobby: document.getElementById('bs-lobby'),
+      placement: document.getElementById('bs-placement'),
+      game: document.getElementById('bs-game'),
+      result: document.getElementById('bs-result')
+    };
+
+    const lobbyStatus = document.getElementById('lobby-status');
+    const hostHint = document.getElementById('host-hint');
+    const createdRoomBox = document.getElementById('created-room-box');
+    const roomCodeText = document.getElementById('room-code-text');
+    const inputCode = document.getElementById('input-code');
+    const btnCreate = document.getElementById('btn-create');
+    const btnJoin = document.getElementById('btn-join');
+    const btnCopyCode = document.getElementById('btn-copy-code');
+
+    const placementGrid = document.getElementById('placement-grid');
+    const shipDock = document.getElementById('ship-dock');
+    const btnRotate = document.getElementById('btn-rotate');
+    const btnRandom = document.getElementById('btn-random');
+    const btnClear = document.getElementById('btn-clear');
+    const btnReady = document.getElementById('btn-ready');
+    const btnPlacementBack = document.getElementById('btn-placement-back');
+    const placementStatus = document.getElementById('placement-status');
+
+    const turnBanner = document.getElementById('turn-banner');
+    const enemyGrid = document.getElementById('enemy-grid');
+    const myGrid = document.getElementById('my-grid');
+    const enemyShipsLeftEl = document.getElementById('enemy-ships-left');
+    const myShipsLeftEl = document.getElementById('my-ships-left');
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+
+    function createEmptyBoard() {
+      return Array.from({ length: 10 }, () => Array(10).fill(0));
+    }
+
+    function showScreen(name) {
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      screens[name].classList.add('active');
+    }
+
+    function setLobbyStatus(text, type = 'info') {
+      lobbyStatus.style.display = 'block';
+      lobbyStatus.textContent = text;
+      lobbyStatus.className = 'status-box' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+    }
+
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    function exitToMainMenu() {
+      resetToLobby();
+      try {
+        if (window.parent && window.parent !== window) {
+          const backBtn = window.parent.document.getElementById('g-back');
+          if (backBtn) {
+            backBtn.click();
+          }
+        }
+      } catch (e) {}
+    }
+
+    function leaveRoom() {
+      clearTimeout(connectTimeout);
+      clearTimeout(hostHintTimeout);
+      hostHint.style.display = 'none';
+      if (room) {
+        try { room.leave(); } catch (e) {}
+        room = null;
+      }
+      sendMsg = null;
+      peerId = null;
+      gameActive = false;
+    }
+
+    function connectToRoom(code, hostMode) {
+      leaveRoom();
+      isHost = hostMode;
+      roomCode = code;
+
+      try {
+        room = joinRoom({ appId: APP_ID, rtcConfig }, code);
+        const [send, get] = room.makeAction('bs');
+        sendMsg = send;
+
+        room.onPeerJoin(id => {
+          if (peerId && peerId !== id) return;
+          const wasSamePeer = peerId === id;
+          peerId = id;
+          clearTimeout(connectTimeout);
+          clearTimeout(hostHintTimeout);
+          hostHint.style.display = 'none';
+          if (!wasSamePeer) {
+            setLobbyStatus('Соперник подключился!', 'success');
+            setTimeout(() => startPlacementPhase(), 500);
+          }
+        });
+
+        room.onPeerLeave(id => {
+          if (id === peerId) {
+            peerId = null;
+            btnCreate.disabled = false;
+            btnJoin.disabled = false;
+            if (gameActive || screens.placement.classList.contains('active')) {
+              showResult(true, 'Соперник отключился', 'Техническая победа — соединение с соперником потеряно.');
+            } else {
+              setLobbyStatus('Соединение потеряно', 'error');
+            }
+          }
+        });
+
+        get((data, id) => {
+          if (!peerId) peerId = id;
+          handleNetworkMessage(data);
+        });
+
+        if (isHost) {
+          hostHintTimeout = setTimeout(() => {
+            if (!peerId && screens.lobby.classList.contains('active')) {
+              hostHint.style.display = 'block';
+            }
+          }, 30000);
+        } else {
+          connectTimeout = setTimeout(() => {
+            if (!peerId) {
+              leaveRoom();
+              setLobbyStatus('Комната не найдена или время ожидания истекло', 'error');
+              btnJoin.disabled = false;
+              btnCreate.disabled = false;
+            }
+          }, 12000);
+        }
+      } catch (err) {
+        setLobbyStatus('Ошибка сети: проверьте интернет', 'error');
+        btnJoin.disabled = false;
+        btnCreate.disabled = false;
+      }
+    }
+
+    function handleNetworkMessage(msg) {
+      switch (msg.type) {
+        case 'READY':
+          enemyReady = true;
+          checkBothReady();
+          break;
+
+        case 'FIRE':
+          handleIncomingShot(msg.r, msg.c);
+          break;
+
+        case 'RESULT':
+          handleShotResult(msg);
+          break;
+
+        case 'SURRENDER':
+          showResult(true, 'Победа!', 'Соперник сдался.');
+          break;
+      }
+    }
+
+    btnCreate.addEventListener('click', () => {
+      const code = generateRoomCode();
+      roomCodeText.textContent = code;
+      createdRoomBox.style.display = 'block';
+      inputCode.value = '';
+      btnCreate.disabled = true;
+      btnJoin.disabled = true;
+      setLobbyStatus('Ожидание соперника…');
+      connectToRoom(code, true);
+    });
+
+    btnCopyCode.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(roomCode);
+        showToast('Код скопирован');
+      } catch (e) {
+        showToast('Код: ' + roomCode);
+      }
+    });
+
+    inputCode.addEventListener('input', () => {
+      inputCode.value = inputCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    });
+
+    btnJoin.addEventListener('click', () => {
+      const code = inputCode.value.trim();
+      if (code.length !== 6) {
+        setLobbyStatus('Введите 6-значный код комнаты', 'error');
+        return;
+      }
+      createdRoomBox.style.display = 'none';
+      btnCreate.disabled = true;
+      btnJoin.disabled = true;
+      setLobbyStatus('Подключение…');
+      connectToRoom(code, false);
+    });
+
+    document.getElementById('btn-lobby-back').addEventListener('click', exitToMainMenu);
+
+    btnPlacementBack.addEventListener('click', () => {
+      if (sendMsg && peerId) {
+        try { sendMsg({ type: 'SURRENDER' }, peerId); } catch (e) {}
+      }
+      setTimeout(() => {
+        leaveRoom();
+        resetToLobby();
+      }, 150);
+    });
+
+    function startPlacementPhase() {
+      myBoard = createEmptyBoard();
+      myShips = [];
+      selectedSize = 4;
+      isHorizontal = true;
+      iAmReady = false;
+      enemyReady = false;
+      placementStatus.style.display = 'none';
+      btnReady.disabled = true;
+      btnPlacementBack.disabled = false;
+      btnRandom.disabled = false;
+      btnClear.disabled = false;
+      btnRotate.disabled = false;
+      btnRotate.textContent = 'Поворот: Гориз.';
+
+      renderDock();
+      renderPlacementBoard();
+      showScreen('placement');
+    }
+
+    function getRemainingCounts() {
+      const counts = { 4: 1, 3: 2, 2: 3, 1: 4 };
+      for (const s of myShips) {
+        counts[s.length]--;
+      }
+      return counts;
+    }
+
+    function renderDock() {
+      const counts = getRemainingCounts();
+      if (counts[selectedSize] === 0) {
+        const nextAvailable = [4, 3, 2, 1].find(sz => counts[sz] > 0);
+        if (nextAvailable) selectedSize = nextAvailable;
+      }
+
+      shipDock.innerHTML = '';
+      [4, 3, 2, 1].forEach(size => {
+        const token = document.createElement('div');
+        token.className = 'ship-token' +
+          (selectedSize === size && counts[size] > 0 ? ' selected' : '') +
+          (counts[size] === 0 ? ' empty' : '');
+
+        const blocks = document.createElement('div');
+        blocks.className = 'ship-blocks';
+        for (let i = 0; i < size; i++) {
+          blocks.appendChild(document.createElement('span'));
+        }
+
+        const label = document.createElement('span');
+        label.textContent = `×${counts[size]}`;
+
+        token.appendChild(blocks);
+        token.appendChild(label);
+        token.addEventListener('click', () => {
+          if (iAmReady || counts[size] === 0) return;
+          selectedSize = size;
+          renderDock();
+        });
+        shipDock.appendChild(token);
+      });
+
+      btnReady.disabled = myShips.length !== 10 || iAmReady;
+    }
+
+    function canPlaceShip(board, r, c, size, horiz) {
+      for (let i = 0; i < size; i++) {
+        const nr = horiz ? r : r + i;
+        const nc = horiz ? c + i : c;
+        if (nr < 0 || nr >= 10 || nc < 0 || nc >= 10) return false;
+
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const cr = nr + dr;
+            const cc = nc + dc;
+            if (cr >= 0 && cr < 10 && cc >= 0 && cc < 10) {
+              if (board[cr][cc] === 1) return false;
+            }
+          }
+        }
+      }
+      return true;
+    }
+
+    function placeShipOnBoard(r, c) {
+      if (iAmReady) return;
+
+      if (myBoard[r][c] === 1) {
+        const idx = myShips.findIndex(ship => ship.some(cell => cell.r === r && cell.c === c));
+        if (idx !== -1) {
+          const removed = myShips.splice(idx, 1)[0];
+          removed.forEach(cell => { myBoard[cell.r][cell.c] = 0; });
+          selectedSize = removed.length;
+          isHorizontal = true;
+          btnRotate.textContent = 'Поворот: Гориз.';
+          renderDock();
+          renderPlacementBoard();
+        }
+        return;
+      }
+
+      const counts = getRemainingCounts();
+      if (counts[selectedSize] <= 0) return;
+
+      if (!canPlaceShip(myBoard, r, c, selectedSize, isHorizontal)) {
+        showToast('Нельзя поставить сюда');
+        return;
+      }
+
+      const cells = [];
+      for (let i = 0; i < selectedSize; i++) {
+        const nr = isHorizontal ? r : r + i;
+        const nc = isHorizontal ? c + i : c;
+        myBoard[nr][nc] = 1;
+        cells.push({ r: nr, c: nc });
+      }
+      myShips.push(cells);
+      renderDock();
+      renderPlacementBoard();
+    }
+
+    function randomizeFleet(retryCount = 0) {
+      if (iAmReady) return;
+      myBoard = createEmptyBoard();
+      myShips = [];
+
+      for (const size of FLEET_CONFIG) {
+        let placed = false;
+        let attempts = 0;
+        while (!placed && attempts < 250) {
+          attempts++;
+          const horiz = Math.random() < 0.5;
+          const r = Math.floor(Math.random() * 10);
+          const c = Math.floor(Math.random() * 10);
+          if (canPlaceShip(myBoard, r, c, size, horiz)) {
+            const cells = [];
+            for (let i = 0; i < size; i++) {
+              const nr = horiz ? r : r + i;
+              const nc = horiz ? c + i : c;
+              myBoard[nr][nc] = 1;
+              cells.push({ r: nr, c: nc });
+            }
+            myShips.push(cells);
+            placed = true;
+          }
+        }
+      }
+
+      if (myShips.length !== 10 && retryCount < 3) {
+        randomizeFleet(retryCount + 1);
+        return;
+      }
+
+      if (myShips.length !== 10) {
+        showToast('Нажмите «Случайно» ещё раз');
+      }
+
+      renderDock();
+      renderPlacementBoard();
+    }
+
+    function renderPlacementBoard() {
+      placementGrid.innerHTML = '';
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell' + (myBoard[r][c] === 1 ? ' ship' : '');
+          cell.addEventListener('click', () => placeShipOnBoard(r, c));
+          placementGrid.appendChild(cell);
+        }
+      }
+    }
+
+    btnRotate.addEventListener('click', () => {
+      isHorizontal = !isHorizontal;
+      btnRotate.textContent = isHorizontal ? 'Поворот: Гориз.' : 'Поворот: Верт.';
+    });
+
+    btnRandom.addEventListener('click', () => randomizeFleet(0));
+
+    btnClear.addEventListener('click', () => {
+      if (iAmReady) return;
+      myBoard = createEmptyBoard();
+      myShips = [];
+      selectedSize = 4;
+      renderDock();
+      renderPlacementBoard();
+    });
+
+    btnReady.addEventListener('click', () => {
+      if (myShips.length !== 10 || iAmReady) return;
+      iAmReady = true;
+      btnReady.disabled = true;
+      btnPlacementBack.disabled = true;
+      btnRandom.disabled = true;
+      btnClear.disabled = true;
+      btnRotate.disabled = true;
+
+      placementStatus.style.display = 'block';
+      placementStatus.textContent = 'Ожидание готовности соперника…';
+
+      if (sendMsg && peerId) {
+        sendMsg({ type: 'READY' }, peerId);
+      }
+      checkBothReady();
+    });
+
+    function checkBothReady() {
+      if (iAmReady && enemyReady) {
+        startBattle();
+      }
+    }
+
+    function startBattle() {
+      enemyBoard = createEmptyBoard();
+      enemyShipsRemaining = 10;
+      myShipsRemaining = 10;
+      gameActive = true;
+      myTurn = isHost;
+
+      updateBattleUI();
+      showScreen('game');
+    }
+
+    function updateBattleUI() {
+      turnBanner.textContent = myTurn ? 'Ваш ход — выберите цель' : 'Ход соперника…';
+      turnBanner.className = 'turn-banner ' + (myTurn ? 'my-turn' : 'enemy-turn');
+      enemyShipsLeftEl.textContent = `Кораблей: ${enemyShipsRemaining}`;
+      myShipsLeftEl.textContent = `Кораблей: ${myShipsRemaining}`;
+
+      renderEnemyGrid();
+      renderMyBattleGrid();
+    }
+
+    function renderEnemyGrid() {
+      enemyGrid.innerHTML = '';
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          const val = enemyBoard[r][c];
+          const cell = document.createElement('div');
+          cell.className = 'cell' +
+            (val === 2 ? ' miss' : val === 3 ? ' hit' : val === 4 ? ' hit sunk' : '');
+
+          cell.addEventListener('click', () => {
+            if (!gameActive || !myTurn) return;
+            if (enemyBoard[r][c] !== 0) return;
+
+            myTurn = false;
+            updateBattleUI();
+            if (sendMsg && peerId) {
+              sendMsg({ type: 'FIRE', r, c }, peerId);
+            }
+          });
+          enemyGrid.appendChild(cell);
+        }
+      }
+    }
+
+    function renderMyBattleGrid() {
+      myGrid.innerHTML = '';
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          const val = myBoard[r][c];
+          const cell = document.createElement('div');
+          cell.className = 'cell' +
+            (val === 1 ? ' ship' : val === 2 ? ' miss' : val === 3 ? ' hit' : val === 4 ? ' hit sunk' : '');
+          myGrid.appendChild(cell);
+        }
+      }
+    }
+
+    function handleIncomingShot(r, c) {
+      if (!gameActive) return;
+
+      const val = myBoard[r][c];
+      if (val === 1) {
+        myBoard[r][c] = 3;
+        const hitShip = myShips.find(ship => ship.some(cell => cell.r === r && cell.c === c));
+        if (!hitShip) {
+          if (sendMsg && peerId) sendMsg({ type: 'RESULT', r, c, hit: false }, peerId);
+          myTurn = true;
+          updateBattleUI();
+          return;
+        }
+
+        const alreadySunk = hitShip.every(cell => myBoard[cell.r][cell.c] === 4);
+        const isSunk = !alreadySunk && hitShip.every(cell => myBoard[cell.r][cell.c] === 3);
+
+        let halo = [];
+        if (isSunk) {
+          myShipsRemaining = Math.max(0, myShipsRemaining - 1);
+          hitShip.forEach(cell => {
+            myBoard[cell.r][cell.c] = 4;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = cell.r + dr;
+                const nc = cell.c + dc;
+                if (nr >= 0 && nr < 10 && nc >= 0 && nc < 10 && myBoard[nr][nc] === 0) {
+                  myBoard[nr][nc] = 2;
+                  halo.push({ r: nr, c: nc });
+                }
+              }
+            }
+          });
+        }
+
+        const allDead = myShipsRemaining === 0;
+        if (sendMsg && peerId) {
+          sendMsg({
+            type: 'RESULT',
+            r, c,
+            hit: true,
+            sunk: isSunk,
+            sunkCells: isSunk ? hitShip : [],
+            halo,
+            win: allDead
+          }, peerId);
+        }
+
+        myTurn = false;
+        updateBattleUI();
+
+        if (allDead) {
+          showResult(false, 'Поражение', 'Соперник потопил все ваши корабли.');
+        }
+      } else {
+        if (myBoard[r][c] === 0) myBoard[r][c] = 2;
+        if (sendMsg && peerId) {
+          sendMsg({ type: 'RESULT', r, c, hit: false }, peerId);
+        }
+        myTurn = true;
+        updateBattleUI();
+      }
+    }
+
+    function handleShotResult(res) {
+      if (!gameActive) return;
+
+      if (res.hit) {
+        enemyBoard[res.r][res.c] = 3;
+        if (res.sunk && Array.isArray(res.sunkCells) && res.sunkCells.length > 0) {
+          const wasAlreadySunk = res.sunkCells.every(cell => enemyBoard[cell.r][cell.c] === 4);
+          if (!wasAlreadySunk) {
+            enemyShipsRemaining = Math.max(0, enemyShipsRemaining - 1);
+          }
+          res.sunkCells.forEach(cell => {
+            enemyBoard[cell.r][cell.c] = 4;
+          });
+          if (Array.isArray(res.halo)) {
+            res.halo.forEach(cell => {
+              if (enemyBoard[cell.r][cell.c] === 0) {
+                enemyBoard[cell.r][cell.c] = 2;
+              }
+            });
+          }
+          showToast('🔥 Потоплен!');
+        } else {
+          showToast('💥 Попадание!');
+        }
+
+        myTurn = true;
+        updateBattleUI();
+
+        if (res.win) {
+          showResult(true, 'Победа!', 'Вы уничтожили весь флот соперника!');
+        }
+      } else {
+        enemyBoard[res.r][res.c] = 2;
+        myTurn = false;
+        updateBattleUI();
+      }
+    }
+
+    document.getElementById('btn-surrender').addEventListener('click', () => {
+      if (!gameActive) return;
+      if (sendMsg && peerId) {
+        sendMsg({ type: 'SURRENDER' }, peerId);
+      }
+      showResult(false, 'Вы сдались', 'Партия завершена.');
+    });
+
+    function showResult(isWin, title, desc) {
+      gameActive = false;
+      document.getElementById('result-emoji').textContent = isWin ? '🏆' : '⚓';
+      document.getElementById('result-title').textContent = title;
+      document.getElementById('result-desc').textContent = desc;
+      showScreen('result');
+    }
+
+    function resetToLobby() {
+      leaveRoom();
+      createdRoomBox.style.display = 'none';
+      lobbyStatus.style.display = 'none';
+      hostHint.style.display = 'none';
+      inputCode.value = '';
+      btnCreate.disabled = false;
+      btnJoin.disabled = false;
+      showScreen('lobby');
+    }
+
+    document.getElementById('btn-play-again').addEventListener('click', resetToLobby);
+    document.getElementById('btn-result-menu').addEventListener('click', exitToMainMenu);
+  </script>
+</body>
+</html>
